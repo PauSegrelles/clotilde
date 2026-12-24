@@ -1,5 +1,6 @@
 :root { color-scheme: dark; --green: #1ed760; --bg: #121212; --card: #1f1f1f; --muted: #a7a7a7; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: #fff; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 main { max-width: 520px; margin: 0 auto; padding: 20px 18px 40px; }
 header { display: flex; align-items: center; justify-content: space-between; }
