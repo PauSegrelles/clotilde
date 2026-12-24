@@ -260,8 +260,9 @@ function listen() {
   if (!Recognition) return status('Tu navegador no soporta reconocimiento de voz (usa Chrome, Edge o Safari). Puedes escribir el comando.', true);
   if (rec) return rec.stop();
   rec = new Recognition();
-  rec.lang = store.get('lang') || navigator.language || 'es-ES';
+  rec.lang = store.get('lang') || 'es-ES'; // castellano siempre, aunque el navegador esté en inglés
   rec.interimResults = true;
+  rec.continuous = false;
   rec.maxAlternatives = 1;
   $('btnMic').classList.add('listening');
   status('Escuchando…');
