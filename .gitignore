@@ -1,0 +1,6 @@
+pc/config.json
+pc/.spotify_token
+pc/vosk-model-*/
+pc/*.zip
+pc/*.log
+__pycache__/

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clotilde</title>
+  <meta name="theme-color" content="#121212">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Clotilde</h1>
+      <button id="btnSettings" class="ghost" aria-label="Ajustes">⚙</button>
+    </header>
+
+    <section id="setup" hidden>
+      <h2>Configuración</h2>
+      <p>Pega el <b>Client ID</b> de tu app de Spotify Developer.<br>
+        Redirect URI que debes registrar allí:</p>
+      <code id="redirectUri"></code>
+      <input id="clientId" placeholder="Client ID" autocomplete="off" spellcheck="false">
+      <div class="row">
+        <button id="btnSave">Guardar y conectar</button>
+        <button id="btnLogout" class="ghost">Cerrar sesión</button>
+      </div>
+    </section>
+
+    <section id="app">
+      <button id="btnMic" class="mic" aria-label="Hablar">
+        <svg viewBox="0 0 24 24" width="64" height="64" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>
+      </button>
+      <p id="heard" class="heard">Pulsa el micro y di, por ejemplo:</p>
+      <ul class="examples">
+        <li>«Pon <i>Bohemian Rhapsody</i> de <i>Queen</i>»</li>
+        <li>«Reproduce el álbum <i>Motomami</i>»</li>
+        <li>«Pon la playlist <i>Éxitos España</i>»</li>
+        <li>«Pon el artista <i>Bad Bunny</i>»</li>
+        <li>«Pausa» · «Sigue» · «Siguiente» · «Anterior»</li>
+      </ul>
+
+      <form id="textForm" class="row">
+        <input id="textCmd" placeholder="…o escríbelo aquí" autocomplete="off">
+        <button>Ir</button>
+      </form>
+
+      <div id="result" class="result" hidden>
+        <img id="resImg" alt="">
+        <div>
+          <div id="resTitle" class="title"></div>
+          <div id="resSub" class="sub"></div>
+          <a id="resLink" target="_blank" rel="noopener">Abrir en Spotify</a>
+        </div>
+      </div>
+      <p id="status" class="status" role="status"></p>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
