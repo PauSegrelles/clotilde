@@ -36,9 +36,16 @@ Write-Host "== 2/5 Copiando programa a $dst"
 New-Item -ItemType Directory -Force $dst | Out-Null
 Copy-Item "$src\spotify_voz.py", "$src\requirements.txt", "$src\desinstalar.ps1" $dst -Force
 
-Write-Host '== 3/5 Librerias (vosk, sounddevice, SpeechRecognition, spotipy)'
+Write-Host '== 3/5 Librerias (vosk, sounddevice, SpeechRecognition, spotipy, mcp, pyttsx3)'
 & $py -m pip install --disable-pip-version-check -q --upgrade -r "$dst\requirements.txt"
 if ($LASTEXITCODE -ne 0) { throw 'pip fallo' }
+
+Write-Host '== Claude Code (usa tu suscripcion de Claude, sin clave de API)'
+if (-not (Get-Command claude -ErrorAction SilentlyContinue) -and -not (Test-Path "$env:USERPROFILE\.local\bin\claude.exe")) {
+  Write-Host 'Instalando Claude Code con el instalador oficial...'
+  Invoke-RestMethod https://claude.ai/install.ps1 | Invoke-Expression
+}
+Write-Host 'Si es la primera vez, abre una terminal, escribe  claude  e inicia sesion con tu cuenta de Claude (no con clave de API).'
 
 Write-Host '== 4/5 Configuracion y modelo de voz offline'
 & $py "$dst\spotify_voz.py" --preparar

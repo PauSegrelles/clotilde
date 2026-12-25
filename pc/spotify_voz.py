@@ -1,14 +1,18 @@
 """
-Spotify por voz — modo PC siempre escuchando.
+Clotilde — modo PC siempre escuchando, con Claude a través de tu suscripción.
 
-1. Espera, SIN conexión (Vosk), a oír la palabra clave (por defecto «oye spotify»).
-   Mientras espera no se envía audio a ningún sitio.
-2. Al oírla pita y graba la orden («pon el álbum Motomami»).
+1. Espera, SIN conexión (Vosk), a oír «Oye Clotilde». Mientras espera no sale audio del PC.
+2. Al oírla pita y graba la orden («pon el último disco de Rosalía»).
 3. Transcribe la orden (Google gratis; si no hay internet, Vosk offline).
-4. Busca en Spotify y lo reproduce (Premium) o lo abre en la app (cuenta gratis).
+4. Órdenes sencillas (pausa, sigue, siguiente, volumen…) → se hacen aquí, 0 tokens.
+   Peticiones de música → Claude Code (`claude -p`, tu plan Pro/Max, sin clave de API)
+   con Haiku y un prompt mínimo; Claude usa 4 herramientas de Spotify (servidor MCP
+   de este mismo archivo) para buscar, elegir y reproducir.
+5. Responde en voz alta con la voz de Windows (gratis).
 
 Uso:  python spotify_voz.py          (primera vez: abre el navegador para conectar Spotify)
       pythonw spotify_voz.py         (sin ventana; es lo que usa el autoarranque)
+      python spotify_voz.py --probar "pon algo de rosalia"
 """
 import json
 import logging
@@ -44,13 +48,17 @@ DEFAULT_CONFIG = {
     "modelo_vosk": "vosk-model-small-es-0.42",
     "segundos_max_orden": 8,
     "usar_google_para_la_orden": True,
+    "usar_claude": True,
+    "claude_modelo": "haiku",
+    "responder_en_voz_alta": True,
 }
 
+MCP_MODE = "--mcp" in sys.argv  # en modo MCP stdout es el canal del protocolo: no escribir ahí
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s %(message)s",
     handlers=[logging.FileHandler(LOG_FILE, encoding="utf-8")]
-    + ([logging.StreamHandler(sys.stdout)] if sys.stdout else []),
+    + ([logging.StreamHandler(sys.stdout)] if sys.stdout and not MCP_MODE else []),
 )
 log = logging.info
 
@@ -180,6 +188,35 @@ class Player:
             else:
                 os.system(f"xdg-open {item['uri']} || open {item['uri']}")
 
+    def candidates(self, kind, query, limit=5):
+        """Hasta 5 resultados resumidos (para que Claude elija)."""
+        items = [i for i in self.sp.search(q=query, type=kind, limit=limit)[kind + "s"]["items"] if i]
+        out = []
+        for it in items:
+            s = {"uri": it["uri"], "nombre": it["name"]}
+            if kind in ("track", "album"):
+                s["artistas"] = ", ".join(a["name"] for a in it.get("artists", []))
+                date = (it.get("album") or it).get("release_date") or ""
+                s["año"] = date[:4]
+            if kind == "track":
+                s["album"] = it["album"]["name"]
+            if kind == "playlist":
+                s["autor"] = (it.get("owner") or {}).get("display_name")
+            out.append(s)
+        return out
+
+    def play_uri(self, uri):
+        kind = uri.split(":")[1]
+        self.play({"uri": uri, "name": uri}, kind)
+        return "Reproduciendo (o abierto en la app de Spotify)."
+
+    def now_playing(self):
+        pb = self.sp.current_playback()
+        if not pb or not pb.get("item"):
+            return "No suena nada."
+        t = pb["item"]
+        return f"{t['name']} — {', '.join(a['name'] for a in t.get('artists', []))} ({t.get('album', {}).get('name', '')})"
+
     def control(self, action):
         try:
             if action == "pause":
@@ -211,6 +248,127 @@ class Player:
 
 
 # ---------------------------------------------------------------- audio
+
+# ---------------------------------------------------------------- Claude (vía Claude Code = tu suscripción)
+
+# Prompt mínimo: sustituye al de Claude Code para gastar los menos tokens posibles.
+CLAUDE_SYSTEM = (
+    "Eres Clotilde, asistente de voz que controla Spotify en castellano de España. "
+    "La frase viene del reconocimiento de voz y puede tener errores (p. ej. «moto mami» = MOTOMAMI): "
+    "deduce lo que quiso decir. Para poner música: llama a buscar (tipo track/album/artist/playlist), "
+    "elige el mejor candidato (artista correcto, versión original) y llama a reproducir. "
+    "Para pausar/siguiente/volumen usa controlar; para «qué suena» usa que_suena. "
+    "No preguntes: elige lo más probable. Responde con UNA frase muy corta, sin markdown "
+    "(p. ej. «Pongo Motomami de Rosalía»)."
+)
+
+
+def run_mcp_server():
+    """Servidor MCP (stdio) con las 4 herramientas de Spotify que usa Claude."""
+    from mcp.server.fastmcp import FastMCP
+
+    player = Player(load_config())
+    server = FastMCP("spotify")
+
+    @server.tool()
+    def buscar(tipo: str, consulta: str) -> str:
+        """Busca en Spotify. tipo: track, album, artist o playlist. Devuelve hasta 5 candidatos con uri."""
+        if tipo not in ("track", "album", "artist", "playlist"):
+            return "tipo no válido"
+        return json.dumps(player.candidates(tipo, consulta), ensure_ascii=False)
+
+    @server.tool()
+    def reproducir(uri: str) -> str:
+        """Reproduce una uri de Spotify obtenida con buscar."""
+        return player.play_uri(uri)
+
+    @server.tool()
+    def controlar(accion: str) -> str:
+        """accion: pause, resume, next, previous, vol_up o vol_down."""
+        player.control(accion)
+        return "Hecho."
+
+    @server.tool()
+    def que_suena() -> str:
+        """Qué está sonando ahora."""
+        return player.now_playing()
+
+    server.run()
+
+
+def find_claude():
+    import shutil
+    exe = shutil.which("claude")
+    if exe:
+        return exe
+    for p in (Path.home() / ".local" / "bin" / "claude.exe", Path(os.environ.get("APPDATA", "")) / "npm" / "claude.cmd"):
+        if p.exists():
+            return str(p)
+    return None
+
+
+def ask_claude(phrase, cfg):
+    """Ejecuta `claude -p` con tu sesión de Claude Code (suscripción). Devuelve la frase de respuesta."""
+    import subprocess
+    exe = find_claude()
+    if not exe:
+        raise RuntimeError("No encuentro Claude Code (comando claude).")
+    python = Path(sys.executable)
+    if python.name.lower() == "pythonw.exe":
+        python = python.with_name("python.exe")
+    mcp_cfg = HERE / "mcp_spotify.json"
+    mcp_cfg.write_text(json.dumps({"mcpServers": {"spotify": {
+        "command": str(python), "args": [str(HERE / "spotify_voz.py"), "--mcp"]}}}), encoding="utf-8")
+    cmd = [
+        exe, "-p", phrase,
+        "--model", cfg["claude_modelo"],
+        "--system-prompt", CLAUDE_SYSTEM,   # sin el prompt largo de Claude Code
+        "--tools", "",                      # sin herramientas propias (Bash, Read…)
+        "--mcp-config", str(mcp_cfg), "--strict-mcp-config",
+        "--allowedTools", "mcp__spotify",   # solo las 4 de Spotify, sin preguntar
+        "--max-turns", "6",
+        "--output-format", "text",
+    ]
+    flags = 0x08000000 if os.name == "nt" else 0  # CREATE_NO_WINDOW
+    res = subprocess.run(cmd, cwd=HERE, capture_output=True, text=True, encoding="utf-8",
+                         timeout=90, creationflags=flags)
+    if res.returncode != 0:
+        raise RuntimeError((res.stderr or res.stdout or "error de claude").strip()[:300])
+    return res.stdout.strip()
+
+
+def speak(text, cfg):
+    if not cfg.get("responder_en_voz_alta") or not text:
+        return
+    try:
+        import pyttsx3
+        eng = pyttsx3.init()
+        for v in eng.getProperty("voices"):
+            if "es" in (v.id + v.name).lower() and ("spanish" in v.name.lower() or "español" in v.name.lower() or "es-es" in v.id.lower()):
+                eng.setProperty("voice", v.id)
+                break
+        eng.say(text)
+        eng.runAndWait()
+    except Exception as e:
+        log(f"Sin voz: {e}")
+
+
+def handle(phrase, player, cfg):
+    """Órdenes sencillas en local (0 tokens); el resto, a Claude."""
+    cmd = parse_command(phrase)
+    if "action" in cmd:
+        player.control(cmd["action"])
+        return
+    if cfg.get("usar_claude") and find_claude():
+        try:
+            reply = ask_claude(phrase, cfg)
+            log(f"Claude: {reply}")
+            speak(reply, cfg)
+            return
+        except Exception as e:
+            log(f"Claude no disponible ({e}); uso el modo básico.")
+    player.run(phrase)
+
 
 def heard_wake_word(heard, wake, threshold):
     """True si en lo oído aparece algo parecido a la palabra clave (o a su última palabra)."""
@@ -297,7 +455,7 @@ def main():
             if phrase.strip():
                 beep(False)
                 try:
-                    player.run(phrase)
+                    handle(phrase, player, cfg)
                 except Exception as e:  # que nunca se caiga
                     log(f"Error: {e}")
             # vaciar el audio acumulado mientras se ejecutaba y volver a esperar
@@ -323,8 +481,12 @@ def cli():
         Player(load_config())
         print("Spotify conectado. Ya puedes arrancarlo (o reiniciar el PC).")
         return
+    if MCP_MODE:  # lo lanza Claude Code: herramientas de Spotify
+        run_mcp_server()
+        return
     if "--probar" in args:  # prueba una orden escrita: --probar "pon motomami"
-        Player(load_config()).run(" ".join(args[args.index("--probar") + 1:]))
+        cfg = load_config()
+        handle(" ".join(args[args.index("--probar") + 1:]), Player(cfg), cfg)
         return
     main()
 
