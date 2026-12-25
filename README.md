@@ -29,6 +29,10 @@ Ejemplos: «Oye Clotilde, pon *Bohemian Rhapsody* de *Queen*» · «pon el álbu
 3. Abre `https://pausegrelles.github.io/clotilde/`, pulsa ⚙, pega el Client ID y conecta.
 4. En el móvil: menú del navegador → **Añadir a pantalla de inicio** y se queda como una app.
 
+**Manos libres:** activa el interruptor «Manos libres» y la web escucha siempre en castellano mientras la pestaña esté abierta (mejor en Chrome o Edge en el PC). Al oír «Oye Clotilde», ejecuta lo que digas después.
+
+**Razonamiento con Claude (opcional):** en ⚙ pega una clave de la API de Claude (créala en <https://platform.claude.com/settings/keys> y ponle un límite de gasto). Claude corrige lo que el reconocimiento entiende mal («moto mami» → MOTOMAMI), busca varios candidatos en Spotify, elige el que mejor encaja y te contesta en voz alta. Entiende órdenes como «el último disco de Rosalía», «algo tranquilo para cenar» o «¿qué suena?». La clave se guarda solo en tu navegador. Esta parte **no es gratis**: cada orden se paga en tu cuenta de Claude (céntimos con Opus 5.5, mucho menos con Haiku 5.5). Sin clave, la web funciona igual con un intérprete básico y gratuito.
+
 Atajo: `…/clotilde/?q=pon motomami` ejecuta la orden directamente (útil con Atajos de iOS o Rutinas de Android).
 
 ## 3. Modo PC siempre escuchando («Oye Clotilde»)

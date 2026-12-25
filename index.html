@@ -19,10 +19,22 @@
 
     <section id="setup" hidden>
       <h2>Configuración</h2>
-      <p>Pega el <b>Client ID</b> de tu app de Spotify Developer.<br>
-        Redirect URI que debes registrar allí:</p>
-      <code id="redirectUri"></code>
+      <label class="lbl" for="clientId">Client ID de Spotify</label>
       <input id="clientId" placeholder="Client ID" autocomplete="off" spellcheck="false">
+      <p class="hint">Redirect URI registrada en Spotify Developer: <code id="redirectUri"></code></p>
+
+      <label class="lbl" for="claudeKey">Clave API de Claude <span class="hint">(opcional: le da razonamiento)</span></label>
+      <input id="claudeKey" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
+      <p class="hint">Se guarda solo en este navegador. Créala en
+        <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a> y ponle un límite de gasto.</p>
+
+      <label class="lbl" for="claudeModel">Modelo</label>
+      <select id="claudeModel">
+        <option value="claude-opus-5-5">Claude Opus 5.5 · el más listo</option>
+        <option value="claude-haiku-5-5">Claude Haiku 5.5 · más rápido y barato</option>
+      </select>
+
+      <label class="check"><input type="checkbox" id="mute"> No responder en voz alta</label>
       <div class="row">
         <button id="btnSave">Guardar y conectar</button>
         <button id="btnLogout" class="ghost">Cerrar sesión</button>
@@ -33,13 +45,18 @@
       <button id="btnMic" class="mic" aria-label="Hablar">
         <svg viewBox="0 0 24 24" width="64" height="64" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>
       </button>
-      <p id="heard" class="heard">Pulsa el micro y di, por ejemplo:</p>
+      <label class="switch">
+        <input type="checkbox" id="hf">
+        <span>Manos libres: escuchar siempre «Oye Clotilde»</span>
+      </label>
+      <p id="brain" class="brain"></p>
+      <p id="heard" class="heard">Pulsa el micro o di «Oye Clotilde…»:</p>
       <ul class="examples">
-        <li>«Pon <i>Bohemian Rhapsody</i> de <i>Queen</i>»</li>
-        <li>«Reproduce el álbum <i>Motomami</i>»</li>
-        <li>«Pon la playlist <i>Éxitos España</i>»</li>
-        <li>«Pon el artista <i>Bad Bunny</i>»</li>
-        <li>«Pausa» · «Sigue» · «Siguiente» · «Anterior»</li>
+        <li>«Oye Clotilde, pon <i>Bohemian Rhapsody</i> de <i>Queen</i>»</li>
+        <li>«Oye Clotilde, ponme el último disco de <i>Rosalía</i>»</li>
+        <li>«Oye Clotilde, algo tranquilo para cenar»</li>
+        <li>«Oye Clotilde, ¿qué suena?»</li>
+        <li>«Pausa» · «Sigue» · «Siguiente» · «Sube el volumen»</li>
       </ul>
 
       <form id="textForm" class="row">

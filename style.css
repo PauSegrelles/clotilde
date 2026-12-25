@@ -23,5 +23,15 @@ input { flex: 1; background: #2a2a2a; color: #fff; padding: 10px 16px; width: 10
 .result .title { font-weight: 700; }
 .result .sub { color: var(--muted); font-size: .9rem; }
 .result a { color: var(--green); font-size: .9rem; }
+select { font: inherit; width: 100%; background: #2a2a2a; color: #fff; border: 0; border-radius: 999px; padding: 10px 16px; }
+.lbl { display: block; font-weight: 600; margin: 14px 0 6px; }
+.hint { color: var(--muted); font-size: .85rem; font-weight: 400; margin: 6px 0 0; }
+.hint a { color: var(--green); }
+#setup .hint code { display: inline; padding: 2px 6px; margin: 0; }
+.check { display: flex; gap: 8px; align-items: center; margin-top: 14px; color: var(--muted); }
+.switch { display: flex; gap: 10px; align-items: center; justify-content: center; margin: 0 0 6px; cursor: pointer; }
+.switch input { width: 20px; height: 20px; accent-color: var(--green); }
+.brain { text-align: center; color: var(--muted); font-size: .8rem; margin: 0 0 10px; }
+.mic.waiting:not(.listening) { box-shadow: 0 0 0 6px #1ed76033; }
 .status { text-align: center; color: var(--muted); min-height: 1.4em; }
 .status.error { color: #ff7a8a; }
