@@ -53,6 +53,8 @@ El instalador:
 
 A partir de ahí, cada vez que enciendas el PC queda escuchando en segundo plano, sin ventana.
 
+**Claude con tu suscripción (sin coste extra):** tras «Oye Clotilde», las órdenes sencillas (pausa, sigue, siguiente, anterior, sube, baja) se hacen en tu PC sin gastar nada. Las peticiones de música van a **Claude Code** (`claude -p`) con tu cuenta Pro/Max: sin clave de API ni cobro por orden, aunque cuenta para el límite de uso de tu plan. Para gastar lo mínimo usa **Haiku**, sustituye el prompt de Claude Code por uno de 5 líneas, desactiva sus herramientas y solo le deja las 4 de Spotify (buscar, reproducir, controlar, qué suena). Claude Code debe tener la sesión iniciada con tu cuenta de Claude, y no debe haber una variable `ANTHROPIC_API_KEY` definida, porque entonces se cobraría por la API. Si Claude Code no está disponible, se usa el intérprete básico.
+
 **Privacidad:** mientras espera la palabra clave, el audio se procesa **solo en tu PC** con Vosk. Solo después de «Oye Clotilde» se envía la orden a Google para transcribirla mejor (gratis, sin clave). Sin internet se usa Vosk también para la orden. Para que no salga nada de tu PC, pon `"usar_google_para_la_orden": false` en `config.json`.
 
 Ajustes en `%USERPROFILE%\SpotifyVoz\config.json`: `palabra_clave`, `sensibilidad` (0–1; súbela si se activa sola, bájala si no te oye), `idioma`.
